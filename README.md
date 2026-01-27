@@ -40,8 +40,8 @@ prosets/
 
 ### 1. Clone the repository
 ```bash
-git clone <your-repo-url>
-cd prosets
+git clone https://github.com/YassineElHassani/ProSets.git
+cd ProSets
 ```
 
 ### 2. Frontend Setup
