@@ -1,0 +1,131 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// generator client {
+//   provider = "prisma-client"
+//   output   = "../src/generated/prisma"
+// }
+
+// datasource db {
+//   provider = "postgresql"
+// }
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum AssetCategory {
+  MODELS_3D
+  CODE_SNIPPETS
+  NOTION_TEMPLATES
+  OTHER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  auth0Id   String   @unique
+  email     String   @unique
+  name      String?
+  role      UserRole @default(BUYER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  assets        Asset[]
+  orders        Order[]
+  
+  @@map("users")
+}
+
+model Asset {
+  id          String        @id @default(cuid())
+  title       String
+  description String
+  price       Decimal       @db.Decimal(10, 2)
+  category    AssetCategory
+  
+  // File storage
+  previewUrls String[]      // Public S3 URLs for previews
+  sourceKey   String        // Private S3 key for source file
+  
+  // Metadata
+  fileSize    Int?          // in bytes
+  fileName    String?
+  
+  published   Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  // Relations
+  sellerId    String
+  seller      User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  orders      Order[]
+  
+  @@index([category])
+  @@index([sellerId])
+  @@index([published])
+  @@map("assets")
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  status          OrderStatus @default(PENDING)
+  amount          Decimal     @db.Decimal(10, 2)
+  
+  // Stripe info
+  stripeSessionId String?     @unique
+  stripePaymentId String?     @unique
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  // Relations
+  buyerId         String
+  buyer           User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  assetId         String
+  asset           Asset       @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  payment         Payment?
+  
+  @@index([buyerId])
+  @@index([assetId])
+  @@index([status])
+  @@map("orders")
+}
+
+model Payment {
+  id              String   @id @default(cuid())
+  amount          Decimal  @db.Decimal(10, 2)
+  currency        String   @default("usd")
+  
+  // Stripe details
+  stripePaymentId String   @unique
+  paymentMethod   String?
+  
+  createdAt       DateTime @default(now())
+  
+  // Relations
+  orderId         String   @unique
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  @@map("payments")
+}
