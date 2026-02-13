@@ -13,6 +13,38 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prosets_user -d prosets"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./prosets-backend
+      dockerfile: Dockerfile
+    container_name: prosets-backend
+    env_file:
+      - ./prosets-backend/.env
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./prosets-frontend
+      dockerfile: Dockerfile
+    container_name: prosets-frontend
+    env_file:
+      - ./prosets-frontend/.env.local
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   postgres_data:
