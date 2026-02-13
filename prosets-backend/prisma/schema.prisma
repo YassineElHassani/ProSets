@@ -29,7 +29,7 @@ enum UserRole {
 
 enum OrderStatus {
   PENDING
-  PAID
+  COMPLETED
   FAILED
   REFUNDED
 }
@@ -39,6 +39,13 @@ enum AssetCategory {
   CODE_SNIPPETS
   NOTION_TEMPLATES
   OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
 }
 
 model User {
@@ -51,8 +58,10 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
-  assets        Asset[]
-  orders        Order[]
+  orders        Order[]       @relation("BuyerOrders")
+  soldAssets    Asset[]       @relation("SellerAssets")
+  paymentsMade  Payment[]     @relation("BuyerPayments")
+  paymentsReceived Payment[]  @relation("SellerPayments")
   
   @@map("users")
 }
@@ -78,7 +87,7 @@ model Asset {
   
   // Relations
   sellerId    String
-  seller      User          @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  seller      User          @relation("SellerAssets", fields: [sellerId], references: [id], onDelete: Cascade)
   orders      Order[]
   
   @@index([category])
@@ -90,21 +99,17 @@ model Asset {
 model Order {
   id              String      @id @default(cuid())
   status          OrderStatus @default(PENDING)
-  amount          Decimal     @db.Decimal(10, 2)
-  
-  // Stripe info
-  stripeSessionId String?     @unique
-  stripePaymentId String?     @unique
   
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   
   // Relations
   buyerId         String
-  buyer           User        @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  buyer           User        @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Cascade)
   assetId         String
   asset           Asset       @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  payment         Payment?
+  paymentId       String      @unique
+  payment         Payment     @relation(fields: [paymentId], references: [id], onDelete: Cascade)
   
   @@index([buyerId])
   @@index([assetId])
@@ -113,19 +118,25 @@ model Order {
 }
 
 model Payment {
-  id              String   @id @default(cuid())
-  amount          Decimal  @db.Decimal(10, 2)
-  currency        String   @default("usd")
+  id                     String        @id @default(cuid())
+  amount                 Decimal       @db.Decimal(10, 2)
+  status                 PaymentStatus @default(PENDING)
   
   // Stripe details
-  stripePaymentId String   @unique
-  paymentMethod   String?
+  stripePaymentIntentId  String        @unique
   
-  createdAt       DateTime @default(now())
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
   
   // Relations
-  orderId         String   @unique
-  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyerId                String
+  buyer                  User          @relation("BuyerPayments", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId               String
+  seller                 User          @relation("SellerPayments", fields: [sellerId], references: [id], onDelete: Cascade)
+  order                  Order?
   
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([status])
   @@map("payments")
 }
