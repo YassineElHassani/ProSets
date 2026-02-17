@@ -1,0 +1,695 @@
+{
+  "info": {
+    "name": "ProSets API",
+    "description": "Complete API collection for the ProSets digital assets marketplace.\n\n## Setup\n1. Set the `base_url` variable to `http://localhost:3001`\n2. Log into the frontend app at `http://localhost:3000`\n3. Open DevTools → Application → Cookies, copy the `appSession` value — or call `/auth/access-token` from the frontend to get a JWT\n4. Set `auth_token` to the Bearer JWT from Auth0\n\n## Authentication\nAll protected routes require `Authorization: Bearer {{auth_token}}`.\n`@Public()` routes work without a token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3001",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "PASTE_JWT_HERE",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "asset_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_intent_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{auth_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication and user sync endpoints.",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/health",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "health"]
+            },
+            "description": "Public health-check endpoint. No token required."
+          }
+        },
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/profile",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "profile"]
+            },
+            "description": "Returns the authenticated user's profile from the JWT payload."
+          }
+        },
+        {
+          "name": "Sync User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('user_id', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/sync",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "sync"]
+            },
+            "description": "Syncs (finds or creates) the Auth0 user in the database. Call this once after login."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "User management endpoints.",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('user_id', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/me",
+              "host": ["{{base_url}}"],
+              "path": ["users", "me"]
+            },
+            "description": "Returns the full database record of the currently authenticated user."
+          }
+        },
+        {
+          "name": "List All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": ["{{base_url}}"],
+              "path": ["users"]
+            },
+            "description": "Admin only. Returns a list of all registered users."
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}"]
+            },
+            "description": "Returns a specific user by their database UUID."
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"avatarUrl\": \"https://example.com/avatar.png\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}"]
+            },
+            "description": "Updates the user's name or avatarUrl."
+          }
+        },
+        {
+          "name": "Update User Role (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"SELLER\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/role",
+              "host": ["{{base_url}}"],
+              "path": ["users", "{{user_id}}", "role"]
+            },
+            "description": "Admin only. Changes the role of a user. Valid values: BUYER, SELLER, ADMIN."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "description": "Digital asset CRUD and management endpoints.",
+      "item": [
+        {
+          "name": "List Assets (Public)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets?page=1&limit=12",
+              "host": ["{{base_url}}"],
+              "path": ["assets"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "category", "value": "", "disabled": true },
+                { "key": "minPrice", "value": "", "disabled": true },
+                { "key": "maxPrice", "value": "", "disabled": true },
+                { "key": "sortBy", "value": "createdAt", "disabled": true }
+              ]
+            },
+            "description": "Public. Returns paginated list of published assets. Supports: page, limit, search, category, minPrice, maxPrice, sortBy."
+          }
+        },
+        {
+          "name": "Get Asset by ID (Public)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets/{{asset_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "{{asset_id}}"]
+            },
+            "description": "Public. Returns a single asset by ID."
+          }
+        },
+        {
+          "name": "Create Asset (Seller/Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('asset_id', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"My Asset\",\n  \"description\": \"A high-quality digital asset\",\n  \"price\": 29.99,\n  \"category\": \"GRAPHICS\",\n  \"previewUrls\": [\"https://your-bucket.s3.amazonaws.com/previews/example.jpg\"],\n  \"sourceKey\": \"assets/source-file.zip\",\n  \"fileSize\": 1048576,\n  \"fileName\": \"source-file.zip\",\n  \"published\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/assets",
+              "host": ["{{base_url}}"],
+              "path": ["assets"]
+            },
+            "description": "Seller or Admin. Creates a new asset. Use /storage/upload/* endpoints first to get the previewUrls and sourceKey."
+          }
+        },
+        {
+          "name": "My Assets (Seller/Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets/seller/me",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "seller", "me"]
+            },
+            "description": "Seller or Admin. Returns all assets belonging to the authenticated seller."
+          }
+        },
+        {
+          "name": "All Assets (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets/admin/all",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "admin", "all"]
+            },
+            "description": "Admin only. Returns all assets regardless of publish status or owner."
+          }
+        },
+        {
+          "name": "Update Asset (Seller/Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Title\",\n  \"price\": 49.99,\n  \"description\": \"Updated description\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/assets/{{asset_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "{{asset_id}}"]
+            },
+            "description": "Seller or Admin. Updates an existing asset. Only the owner or an admin can update."
+          }
+        },
+        {
+          "name": "Toggle Publish (Seller/Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets/{{asset_id}}/toggle-publish",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "{{asset_id}}", "toggle-publish"]
+            },
+            "description": "Seller or Admin. Toggles the published state of an asset between true and false."
+          }
+        },
+        {
+          "name": "Delete Asset (Seller/Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/assets/{{asset_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["assets", "{{asset_id}}"]
+            },
+            "description": "Seller or Admin. Permanently deletes an asset and removes associated S3 files."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "description": "Order tracking and download endpoints.",
+      "item": [
+        {
+          "name": "My Orders as Buyer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (Array.isArray(res) && res[0]?.id) pm.collectionVariables.set('order_id', res[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/buyer/me",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "buyer", "me"]
+            },
+            "description": "Buyer or Admin. Returns all orders placed by the authenticated buyer."
+          }
+        },
+        {
+          "name": "My Orders as Seller",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/seller/me",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "seller", "me"]
+            },
+            "description": "Seller or Admin. Returns all orders for assets sold by the authenticated seller."
+          }
+        },
+        {
+          "name": "Order Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/stats",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "stats"]
+            },
+            "description": "Returns order statistics for the authenticated user (total orders, total revenue, etc.)."
+          }
+        },
+        {
+          "name": "All Orders (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/admin/all",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "admin", "all"]
+            },
+            "description": "Admin only. Returns all orders in the system."
+          }
+        },
+        {
+          "name": "Check Purchase",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/check-purchase/{{asset_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "check-purchase", "{{asset_id}}"]
+            },
+            "description": "Buyer or Admin. Checks whether the authenticated user has already purchased a specific asset."
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "{{order_id}}"]
+            },
+            "description": "Returns a specific order by ID."
+          }
+        },
+        {
+          "name": "Download Order Asset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/download",
+              "host": ["{{base_url}}"],
+              "path": ["orders", "{{order_id}}", "download"]
+            },
+            "description": "Buyer or Admin. Returns a pre-signed S3 URL to download the purchased asset file."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "description": "Stripe payment processing endpoints.",
+      "item": [
+        {
+          "name": "Create Payment Intent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.clientSecret) {",
+                  "  // clientSecret format: pi_xxx_secret_yyy",
+                  "  const piId = res.clientSecret.split('_secret_')[0];",
+                  "  pm.collectionVariables.set('payment_intent_id', piId);",
+                  "}",
+                  "if (res.orderId) pm.collectionVariables.set('order_id', res.orderId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetId\": \"{{asset_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/create-intent",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "create-intent"]
+            },
+            "description": "Creates a Stripe PaymentIntent and a pending Order. Returns `clientSecret` for Stripe.js and `orderId`."
+          }
+        },
+        {
+          "name": "Confirm Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentIntentId\": \"{{payment_intent_id}}\",\n  \"orderId\": \"{{order_id}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "confirm"]
+            },
+            "description": "Called after Stripe.js confirms the payment on the frontend. Marks Order as COMPLETED. Idempotent."
+          }
+        },
+        {
+          "name": "My Payments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (Array.isArray(res) && res[0]?.id) pm.collectionVariables.set('payment_id', res[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/me",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "me"]
+            },
+            "description": "Returns all payments made by the authenticated buyer."
+          }
+        },
+        {
+          "name": "Seller Earnings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/seller/earnings",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "seller", "earnings"]
+            },
+            "description": "Seller or Admin. Returns earnings summary for the authenticated seller."
+          }
+        },
+        {
+          "name": "Get Payment by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments/{{payment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "{{payment_id}}"]
+            },
+            "description": "Returns a specific payment record by ID."
+          }
+        },
+        {
+          "name": "Stripe Webhook",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Stripe-Signature",
+                "value": "t=TIMESTAMP,v1=SIGNATURE",
+                "description": "HMAC signature generated by Stripe. You cannot fake this manually — use the Stripe CLI: stripe listen --forward-to localhost:3001/payments/webhook"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_test_webhook\",\n  \"object\": \"event\",\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"pi_test_xxx\",\n      \"amount\": 2999,\n      \"currency\": \"usd\",\n      \"metadata\": {\n        \"orderId\": \"ORDER_ID_HERE\",\n        \"assetId\": \"ASSET_ID_HERE\",\n        \"buyerId\": \"BUYER_ID_HERE\"\n      }\n    }\n  }\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{base_url}}/payments/webhook",
+              "host": ["{{base_url}}"],
+              "path": ["payments", "webhook"]
+            },
+            "description": "⚠️ Cannot be tested manually — Stripe validates the `Stripe-Signature` header using the raw body.\n\nUse the **Stripe CLI** instead:\n```\nstripe listen --forward-to localhost:3001/payments/webhook\nstripe trigger payment_intent.succeeded\n```"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Storage",
+      "description": "S3 file upload endpoints. Use these before creating an asset.",
+      "item": [
+        {
+          "name": "Upload Single Preview Image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "A single preview image (JPG, PNG, WebP). Max 5MB."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/storage/upload/preview",
+              "host": ["{{base_url}}"],
+              "path": ["storage", "upload", "preview"]
+            },
+            "description": "Uploads a single preview image to the public S3 bucket. Returns the public URL to use in `previewUrls[]` when creating an asset."
+          }
+        },
+        {
+          "name": "Upload Multiple Preview Images",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "",
+                  "description": "Up to 5 preview images."
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "",
+                  "description": "Second image (optional).",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/storage/upload/previews",
+              "host": ["{{base_url}}"],
+              "path": ["storage", "upload", "previews"]
+            },
+            "description": "Uploads up to 5 preview images at once. Returns an array of public URLs."
+          }
+        },
+        {
+          "name": "Upload Asset Source File",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "The source file (ZIP, PSD, AI, etc.). Max 100MB. Stored in the private S3 bucket."
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/storage/upload/asset",
+              "host": ["{{base_url}}"],
+              "path": ["storage", "upload", "asset"]
+            },
+            "description": "Uploads the purchasable source file to the **private** S3 bucket. Returns `key` (S3 object key) to use as `sourceKey` when creating an asset."
+          }
+        }
+      ]
+    }
+  ]
+}
